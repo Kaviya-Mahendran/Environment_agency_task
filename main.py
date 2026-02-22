@@ -2,7 +2,8 @@ from extract import fetch_measurements
 from transform import transform_data
 from load import create_tables, insert_station, insert_measurements
 
-STATION_ID = "HIPPER_PARK ROAD BRIDGE_E_202312"
+STATION_ID = "HIPPER_PARK_ROAD_BRIDGE_E_202312"
+print(STATION_ID)
 PARAMETERS = ["dissolved-oxygen", "conductivity"]
 
 def main():

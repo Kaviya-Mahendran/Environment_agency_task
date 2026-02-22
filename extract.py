@@ -1,22 +1,24 @@
 import requests
 
-def fetch_measurements(station_id: str, parameter: str, limit: int = 10):
-    base_url = f"https://environment.data.gov.uk/hydrology/id/stations/{station_id}/measures"
+def fetch_readings(measure_id: str, limit: int = 10):
+    url = f"https://environment.data.gov.uk/hydrology/id/measures/{measure_id}/readings"
 
     params = {
-        "parameter": parameter,
         "_limit": limit,
         "_sort": "-dateTime"
     }
 
-    response = requests.get(base_url, params=params)
+    response = requests.get(url, params=params)
+
+    print("DEBUG URL:", response.url)
 
     if response.status_code != 200:
+        print("Response text:", response.text)
         raise Exception(f"API request failed with status {response.status_code}")
 
     data = response.json()
 
-    if not data.get("items"):
+    if "items" not in data or not data["items"]:
         raise ValueError("API returned empty dataset")
 
     return data["items"]

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-def transform_data(raw_data, station_id, parameter_name):
+def transform_data(raw_data, station_id):
     cleaned = []
 
     for item in raw_data:
@@ -21,9 +21,7 @@ def transform_data(raw_data, station_id, parameter_name):
 
         cleaned.append({
             "station_id": station_id,
-            "parameter": parameter_name,
             "value": value,
-            "unit": item.get("unit"),
             "timestamp": timestamp_iso
         })
 

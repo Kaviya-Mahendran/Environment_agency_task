@@ -1,24 +1,49 @@
 from extract import fetch_readings
 from transform import transform_data
-from load import create_tables, insert_station, insert_measurements
+from load import (
+    create_tables,
+    insert_station,
+    insert_parameter,
+    insert_measurements
+)
 
 STATION_ID = "E64999A"
 
 MEASURES = {
-    "CONDUCTIVITY": "E64999A-cond-i-subdaily-uS",
-    "DISSOLVED OXYGEN": "E64999A-do-i-subdaily-mgL"
+    "CONDUCTIVITY": {
+        "measure_id": "E64999A-cond-i-subdaily-uS",
+        "unit": "uS"
+    },
+    "DISSOLVED OXYGEN": {
+        "measure_id": "E64999A-do-i-subdaily-mgL",
+        "unit": "mg/L"
+    }
 }
+
 
 def main():
     create_tables()
 
     all_cleaned_data = []
 
-    for parameter, measure_id in MEASURES.items():
-        raw = fetch_readings(measure_id, limit=10)
-        cleaned = transform_data(raw, STATION_ID, parameter)
+    for parameter_name, details in MEASURES.items():
+        raw = fetch_readings(details["measure_id"], limit=10)
+
+        cleaned = transform_data(raw, STATION_ID)
+
+        # Insert parameter into dimension
+        parameter_id = insert_parameter(
+            parameter_name,
+            details["unit"]
+        )
+
+        # Attach parameter_id to fact rows
+        for row in cleaned:
+            row["parameter_id"] = parameter_id
+
         all_cleaned_data.extend(cleaned)
 
+    # Insert station dimension
     station_metadata = (
         STATION_ID,
         "HIPPER_PARK ROAD BRIDGE_E_202312",
@@ -28,6 +53,8 @@ def main():
     )
 
     insert_station(station_metadata)
+
+    # Insert fact data
     insert_measurements(all_cleaned_data)
 
     print("Pipeline executed successfully.")

@@ -4,16 +4,6 @@
 
 The objective of this task was to build a small data engineering pipeline that:
 
-- Connects to the Environment Agency Hydrology Data Explorer API  
-- Retrieves the 10 most recent measurements for two parameters  
-- Uses station: HIPPER_PARK ROAD BRIDGE_E_202312  
-- Stores the data in a SQLite database using a star schema  
-- Includes validation and basic tests  
-
-The focus of the task was not only to extract data, but to design a clean and structured pipeline.
-
----
-
 ## 2. Solution Design
 
 I implemented an ETL pipeline using Python for orchestration and SQLite for storage.
@@ -37,7 +27,7 @@ Star Schema Database
 API Reference:  
 https://environment.data.gov.uk/hydrology/doc/reference  
 
-The project is modular:
+The project modular:
 
 - `extract.py` – Handles API calls  
 - `transform.py` – Cleans and validates data  
@@ -46,11 +36,8 @@ The project is modular:
 
 The entire pipeline runs with a single command:
 
-
 python main.py
 
-
----
 
 ## 3. Database Design (Star Schema)
 
@@ -69,14 +56,13 @@ Stores parameter metadata including unit.
 **measurements**  
 Stores measurable events (value and timestamp) linked to dimensions via foreign keys.
 
-### Design Decisions
+### Why This Design
 
-- The fact table stores only measurable events.  
-- Units are stored in the parameter dimension because they do not vary per reading.  
-- Foreign keys are enforced to maintain referential integrity.  
-- An index is created on timestamp to improve query performance.  
+I separated parameters into a dimension to avoid storing units repeatedly.
+I enforced foreign keys to maintain referential integrity.
+I validated timestamps to ensure the most recent data is stored.
+I used a modular structure to keep responsibilities separated.  
 
----
 
 ## 4. Data Validation and Quality Checks
 
@@ -116,9 +102,6 @@ Tests can be executed using:
 
 pytest
 
-
----
-
 ## 6. How to Run
 
 Install dependencies:
@@ -138,6 +121,19 @@ Run tests:
 
 pytest
 
+## Sample Output
+
+Example pipeline execution:
+
+![Execution](output/execution.png)
+
+Example fact and dimension tables:
+
+![Schema](output/schema.png)
+
+Test results:
+
+![Tests](output/test_result.png)
 
 
 ## 7. Notes and Future Scalability

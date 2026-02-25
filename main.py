@@ -17,21 +17,31 @@ def main():
 
     all_cleaned_data = []
 
+    # Fetch available measures for station
     measures = fetch_station_measures(STATION_ID)
+
+    selected_parameters = set()
 
     for measure in measures:
         parameter_name = measure.get("parameter")
         period = measure.get("period")
 
-        # Only select instantaneous readings (900 seconds)
-        if parameter_name in TARGET_PARAMETERS and period == 900:
+        # Select only one instantaneous (900s) measure per parameter
+        if (
+            parameter_name in TARGET_PARAMETERS
+            and period == 900
+            and parameter_name not in selected_parameters
+        ):
+
+            selected_parameters.add(parameter_name)
 
             measure_id = measure["@id"].split("/")[-1]
-            unit = measure.get("unitName", "Unknown")
 
             raw = fetch_readings(measure_id, limit=10)
             cleaned = transform_data(raw, STATION_ID)
 
+            # Insert parameter dimension (unit stored automatically)
+            unit = measure.get("unitName", "Unknown")
             parameter_id = insert_parameter(parameter_name, unit)
 
             for row in cleaned:

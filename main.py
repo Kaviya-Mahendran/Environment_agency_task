@@ -1,4 +1,4 @@
-from extract import fetch_readings
+from extract import fetch_readings, fetch_station_measures
 from transform import transform_data
 from load import (
     create_tables,
@@ -9,16 +9,7 @@ from load import (
 
 STATION_ID = "E64999A"
 
-MEASURES = {
-    "CONDUCTIVITY": {
-        "measure_id": "E64999A-cond-i-subdaily-uS",
-        "unit": "uS"
-    },
-    "DISSOLVED OXYGEN": {
-        "measure_id": "E64999A-do-i-subdaily-mgL",
-        "unit": "mg/L"
-    }
-}
+TARGET_PARAMETERS = ["DISSOLVED OXYGEN", "CONDUCTIVITY"]
 
 
 def main():
@@ -26,24 +17,28 @@ def main():
 
     all_cleaned_data = []
 
-    for parameter_name, details in MEASURES.items():
-        raw = fetch_readings(details["measure_id"], limit=10)
+    measures = fetch_station_measures(STATION_ID)
 
-        cleaned = transform_data(raw, STATION_ID)
+    for measure in measures:
+        parameter_name = measure.get("parameter")
+        period = measure.get("period")
 
-        # Insert parameter into dimension
-        parameter_id = insert_parameter(
-            parameter_name,
-            details["unit"]
-        )
+        # Only select instantaneous readings (900 seconds)
+        if parameter_name in TARGET_PARAMETERS and period == 900:
 
-        # Attach parameter_id to fact rows
-        for row in cleaned:
-            row["parameter_id"] = parameter_id
+            measure_id = measure["@id"].split("/")[-1]
+            unit = measure.get("unitName", "Unknown")
 
-        all_cleaned_data.extend(cleaned)
+            raw = fetch_readings(measure_id, limit=10)
+            cleaned = transform_data(raw, STATION_ID)
 
-    # Insert station dimension
+            parameter_id = insert_parameter(parameter_name, unit)
+
+            for row in cleaned:
+                row["parameter_id"] = parameter_id
+
+            all_cleaned_data.extend(cleaned)
+
     station_metadata = (
         STATION_ID,
         "HIPPER_PARK ROAD BRIDGE_E_202312",
@@ -53,8 +48,6 @@ def main():
     )
 
     insert_station(station_metadata)
-
-    # Insert fact data
     insert_measurements(all_cleaned_data)
 
     print("Pipeline executed successfully.")

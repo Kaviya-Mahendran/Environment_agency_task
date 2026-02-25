@@ -1,146 +1,172 @@
-# Hydrology Data Engineering Task
+Hydrology Data Engineering Task
 
-## 1. Problem Statement
 
-The objective of this task was to build a small data engineering pipeline that:
+1. Objective
 
-## 2. Solution Design
+The goal of this task was to build a small, deterministic data engineering pipeline that:
 
-I implemented an ETL pipeline using Python for orchestration and SQLite for storage.
+Connects to the Hydrology Data Explorer API
 
-The pipeline follows a simple structure:
+Retrieves the 10 most recent readings for two parameters
+
+Loads the data into a file based SQLite database
+
+Implements a simple star schema design
+
+Executes via a single command
+
+Station used: HIPPER_PARK ROAD BRIDGE_E_202312
+
+2. Solution Overview
+
+I implemented a modular ETL pipeline using Python and SQLite.
+
+Pipeline structure:
 
 Extract → Transform → Load
 
-### Architectural Flow
+Architectural Flow
 
-Hydrology API  
-↓  
-Extract Module  
-↓  
-Transform Module  
-↓  
-Load Module (SQLite)  
-↓  
-Star Schema Database  
+Hydrology API
+↓
+Extract (API validation)
+↓
+Transform (data quality enforcement)
+↓
+Load (Star schema in SQLite)
 
-API Reference:  
-https://environment.data.gov.uk/hydrology/doc/reference  
+API reference:
+https://environment.data.gov.uk/hydrology/doc/reference
 
-The project modular:
+Project Structure
 
-- `extract.py` – Handles API calls  
-- `transform.py` – Cleans and validates data  
-- `load.py` – Creates schema and inserts records  
-- `main.py` – Orchestrates execution  
+extract.py – Handles API calls and response validation
 
-The entire pipeline runs with a single command:
+transform.py – Cleans, validates, and standardises data
 
-python main.py
+load.py – Creates schema and inserts data
 
+main.py – Orchestrates pipeline execution
 
-## 3. Database Design (Star Schema)
+test_pipeline.py – Validates structural correctness
 
-The database follows a dimensional model.
-
-### Dimension Tables
-
-**stations**  
-Contains descriptive information about the station.
-
-**parameters**  
-Stores parameter metadata including unit.
-
-### Fact Table
-
-**measurements**  
-Stores measurable events (value and timestamp) linked to dimensions via foreign keys.
-
-### Why This Design
-
-I separated parameters into a dimension to avoid storing units repeatedly.
-I enforced foreign keys to maintain referential integrity.
-I validated timestamps to ensure the most recent data is stored.
-I used a modular structure to keep responsibilities separated.  
-
-
-## 4. Data Validation and Quality Checks
-
-Validation is applied throughout the pipeline.
-
-### During Extraction
-- API response status is checked.  
-- Empty responses raise controlled errors.  
-
-### During Transformation
-- Timestamps are validated and converted to ISO format.  
-- Data is sorted by timestamp to guarantee most recent records.  
-- Only the 10 most recent valid readings per parameter are kept.  
-- Null timestamps and values are removed.  
-- Values are cast to numeric.  
-- Duplicate entries are removed if present.  
-
-### During Load
-- Foreign key constraints are enabled.  
-- Parameter dimension uses `INSERT OR IGNORE` to prevent duplication.  
-- Fact table enforces `NOT NULL` constraints.  
-
----
-
-## 5. Tests
-
-Basic tests were written to verify:
-
-- The database file is created.  
-- Exactly 20 measurement records are inserted (10 per parameter).  
-- Two parameters exist in the parameter dimension.  
-- The fact table does not contain a unit column.  
-- The schema structure matches the expected design.  
-
-Tests can be executed using:
-
-
-pytest
-
-## 6. How to Run
-
-Install dependencies:
-
-
-pip install -r requirements.txt
-
-
-Run the pipeline:
-
+Execution:
 
 python main.py
+3. Database Design
 
+The database follows a simple star schema.
+
+Dimension Tables
+
+stations
+Descriptive station metadata (location, name, river).
+
+parameters
+Parameter metadata including unit.
+Uses surrogate key (parameter_id) to decouple fact table from descriptive text.
+
+Fact Table
+
+measurements
+Stores measurable events:
+
+station_id (FK)
+
+parameter_id (FK)
+
+value
+
+timestamp
+
+Design Decisions
+
+Surrogate key used for parameters to improve join performance and reduce redundancy.
+
+Units stored in parameter dimension to avoid duplication.
+
+Foreign keys enabled to enforce referential integrity.
+
+Index created on timestamp to support time series queries.
+
+4. Data Quality Controls
+
+Validation is applied at each pipeline stage.
+
+Extraction
+
+HTTP status validation (fail fast on non 200 response)
+
+Explicit _limit and _sort parameters
+
+Empty dataset validation
+
+Transformation
+
+Required field validation (timestamp & value)
+
+Numeric type enforcement
+
+ISO timestamp standardisation
+
+Deterministic sorting
+
+Exactly 10 most recent valid records per parameter
+
+Load
+
+Foreign key enforcement (PRAGMA foreign_keys = ON)
+
+INSERT OR IGNORE for dimension idempotency
+
+NOT NULL constraints for required fields
+
+5. Testing
+
+The test suite validates:
+
+Database creation
+
+Exactly 20 measurements inserted (10 per parameter)
+
+Presence of two parameters in dimension
+
+Schema structure and constraints
 
 Run tests:
 
+pytest
+6. How to Run
+
+Install dependencies:
+
+pip install -r requirements.txt
+
+Run pipeline:
+
+python main.py
+
+Run tests:
 
 pytest
+7. Example Output
 
-## Sample Output
+Pipeline execution:
 
-Example pipeline execution:
-
-![Execution](output/execution.png)
-
-Example fact and dimension tables:
-
-![Schema](output/schema.png)
+Database schema:
 
 Test results:
 
-![Tests](output/test_result.png)
+8. Scope and Extensibility
 
+The solution was designed within the 4 hour preparation guidance and prioritises clarity, determinism, and data integrity.
 
-## 7. Notes and Future Scalability
+The modular structure allows:
 
-- The solution was designed within the 4 hour preparation guidance.  
-- The implementation prioritises clarity and structure over unnecessary complexity.  
-- The modular approach allows easy extension (e.g., adding new parameters or stations).  
-Orchestration: While main.py handles the logic here, the modular design allows this to be easily ported to Azure Data Factory or Apache Airflow.
+Easy addition of new parameters
 
-Storage: The SQLite implementation serves as a proof of concept for a future migration to Azure SQL Database or Snowflake.
+Extension to additional stations
+
+Migration from SQLite to a managed database (e.g., Azure SQL or Snowflake)
+
+Orchestration via Airflow or Azure Data Factory

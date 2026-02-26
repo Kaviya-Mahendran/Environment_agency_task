@@ -168,5 +168,4 @@ Easy addition of new parameters
 Extension to additional stations
 
 Migration from SQLite to a managed database (e.g., Azure SQL or Snowflake)
-
 Orchestration via Airflow or Azure Data Factory
